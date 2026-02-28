@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Киночат с AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .chat-container {
+            width: 90%;
+            max-width: 800px;
+            height: 90vh;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .chat-header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+        }
+
+        .chat-header p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message.user {
+            align-items: flex-end;
+        }
+
+        .message.assistant {
+            align-items: flex-start;
+        }
+
+        .message-content {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            position: relative;
+        }
+
+        .user .message-content {
+            background: #667eea;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .assistant .message-content {
+            background: white;
+            color: #333;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .message-time {
+            font-size: 0.7rem;
+            color: #999;
+            margin-top: 4px;
+            margin-left: 8px;
+            margin-right: 8px;
+        }
+
+        .assistant .message-content .recommendation {
+            margin-top: 10px;
+            padding: 8px 12px;
+            background: #f0f0f0;
+            border-radius: 12px;
+            font-weight: 500;
+            color: #764ba2;
+        }
+
+        .chat-input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .chat-input:focus {
+            border-color: #667eea;
+        }
+
+        .send-button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        .send-button:hover {
+            transform: scale(1.05);
+            opacity: 0.9;
+        }
+
+        .send-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .clear-button {
+            padding: 12px;
+            background: #f44336;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        .clear-button:hover {
+            transform: scale(1.05);
+            opacity: 0.9;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 12px 16px;
+            background: white;
+            border-radius: 18px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            width: fit-content;
+        }
+
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            background: #999;
+            border-radius: 50%;
+            animation: typing 1s infinite ease-in-out;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+                opacity: 0.5;
+            }
+            30% {
+                transform: translateY(-10px);
+                opacity: 1;
+            }
+        }
+
+        .sentiment-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 12px;
+            font-size: 0.8rem;
+            margin-bottom: 8px;
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h1>🎬 Киночат с AI</h1>
+            <p>Расскажи о своем настроении, и я порекомендую фильм!</p>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+            <!-- Сообщения будут добавляться сюда через JavaScript -->
+        </div>
+
+        <div class="chat-input-container">
+            <input type="text" class="chat-input" id="messageInput"
+                   placeholder="Напишите сообщение..."
+                   onkeypress="if(event.key === 'Enter') sendMessage()">
+            <button class="send-button" id="sendButton" onclick="sendMessage()">Отправить</button>
+            <button class="clear-button" onclick="clearChat()" title="Очистить чат">🗑️</button>
+        </div>
+    </div>
+
+    <script>
+        const chatMessages = document.getElementById('chatMessages');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        let isTyping = false;
+
+        // Загружаем историю чата при старте
+        window.onload = function() {
+            {% if chat_history %}
+                {% for message in chat_history %}
+                    addMessageToChat('{{ message.role }}', `{{ message.content|safe }}`);
+                {% endfor %}
+            {% endif %}
+        };
+
+        function addMessageToChat(role, content, isHTML = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+
+            if (isHTML) {
+                contentDiv.innerHTML = content;
+            } else {
+                contentDiv.textContent = content;
+            }
+
+            const timeDiv = document.createElement('div');
+            timeDiv.className = 'message-time';
+            timeDiv.textContent = new Date().toLocaleTimeString();
+
+            messageDiv.appendChild(contentDiv);
+            messageDiv.appendChild(timeDiv);
+            chatMessages.appendChild(messageDiv);
+
+            // Прокручиваем вниз
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            if (isTyping) return;
+            isTyping = true;
+
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message assistant';
+            typingDiv.id = 'typingIndicator';
+
+            const typingContent = document.createElement('div');
+            typingContent.className = 'typing-indicator';
+            typingContent.innerHTML = '<span></span><span></span><span></span>';
+
+            typingDiv.appendChild(typingContent);
+            chatMessages.appendChild(typingDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function hideTypingIndicator() {
+            const typingIndicator = document.getElementById('typingIndicator');
+            if (typingIndicator) {
+                typingIndicator.remove();
+            }
+            isTyping = false;
+        }
+
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            // Отключаем инпут и кнопку на время отправки
+            messageInput.disabled = true;
+            sendButton.disabled = true;
+
+            // Добавляем сообщение пользователя в чат
+            addMessageToChat('user', message);
+            messageInput.value = '';
+
+            // Показываем индикатор печатания
+            showTypingIndicator();
+
+            try {
+                const response = await fetch('/send_message', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ message: message })
+                });
+
+                const data = await response.json();
+
+                // Убираем индикатор печатания
+                hideTypingIndicator();
+
+                if (data.success) {
+                    // Форматируем ответ с дополнительной информацией
+                    const formattedResponse = `
+                        <div class="sentiment-badge">${data.sentiment}</div>
+                        <div>${data.response}</div>
+                        <div class="recommendation">${data.recommendation}</div>
+                    `;
+                    addMessageToChat('assistant', formattedResponse, true);
+                } else {
+                    addMessageToChat('assistant', 'Извините, произошла ошибка. Попробуйте еще раз.');
+                }
+            } catch (error) {
+                hideTypingIndicator();
+                addMessageToChat('assistant', 'Ошибка соединения. Проверьте подключение к интернету.');
+                console.error('Error:', error);
+            }
+
+            // Включаем инпут и кнопку обратно
+            messageInput.disabled = false;
+            sendButton.disabled = false;
+            messageInput.focus();
+        }
+
+        async function clearChat() {
+            if (!confirm('Очистить историю чата?')) return;
+
+            try {
+                const response = await fetch('/clear_chat', {
+                    method: 'POST'
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    chatMessages.innerHTML = '';
+                    // Добавляем приветственное сообщение
+                    addMessageToChat('assistant',
+                        '👋 Привет! Я AI-помощник по подбору фильмов. Расскажи о своем настроении, и я порекомендую тебе подходящий фильм!');
+                }
+            } catch (error) {
+                console.error('Error clearing chat:', error);
+            }
+        }
+
+        // Добавляем приветственное сообщение при первой загрузке
+        if (chatMessages.children.length === 0) {
+            addMessageToChat('assistant',
+                '👋 Привет! Я AI-помощник по подбору фильмов. Расскажи о своем настроении, и я порекомендую тебе подходящий фильм!');
+        }
+    </script>
+</body>
+</html>
